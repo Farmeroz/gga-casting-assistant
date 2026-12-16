@@ -55,9 +55,20 @@ export function actorData(actor) {
     attacks,
   };
 }
-export function reference(entry) {
+export function reference(entry, attacks = []) {
   return entry
-    ? { key: entry.key, name: entry.name, kind: entry.kind, mode: entry.object?.mode || '' }
+    ? {
+        key: entry.key,
+        name: entry.name,
+        kind: entry.kind,
+        mode: entry.object?.mode || '',
+        ...(entry.kind === 'melee' &&
+        attacks.some(
+          (e) => e.kind === 'melee' && e.name === entry.name && e.object?.mode?.includes('†'),
+        )
+          ? { modeVersion: 2 }
+          : {}),
+      }
     : null;
 }
 export function resolveReference(ref, entries) {
@@ -66,6 +77,30 @@ export function resolveReference(ref, entries) {
     (e) =>
       e.kind === ref.kind && e.name === ref.name && (e.object?.mode || '') === (ref.mode || ''),
   );
+  // Imported two-handed usages gained a dagger before any usage notes in 0.18.28.
+  // Old positions are unsafe after sorting. A newly selected exact mode is authoritative.
+  if (ref.kind === 'melee' && !(ref.mode || '').includes('†') && ref.modeVersion !== 2) {
+    const mode = ref.mode || '';
+    const annotated = mode.includes(' [');
+    const marked = annotated ? mode.replace(' [', '† [') : mode + '†';
+    const candidates = entries.filter((e) => {
+      if (e.kind !== ref.kind || e.name !== ref.name) return false;
+      const value = e.object?.mode || '';
+      return (
+        value === marked || (!annotated && value.startsWith(marked + ' [') && value.endsWith(']'))
+      );
+    });
+    if (candidates.length) {
+      const other = entries.some(
+        (e) =>
+          e.kind === ref.kind &&
+          e.name === ref.name &&
+          !annotated &&
+          (e.object?.mode || '').startsWith(mode + ' ['),
+      );
+      return !matches.length && !other && candidates.length === 1 ? candidates[0] : null;
+    }
+  }
   if (matches.length)
     return matches.find((e) => e.key === ref.key) || (matches.length === 1 ? matches[0] : null);
 

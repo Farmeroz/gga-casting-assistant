@@ -4,6 +4,36 @@ import { parseHTML } from 'linkedom';
 import { pdfReference, pageLinks, openPage } from '../scripts/references.mjs';
 import { reference, resolveReference } from '../scripts/core.mjs';
 
+test('register one modifier wrapper on the active roller path, even when the legacy alias remains', async () => {
+  for (const modern of [false, true]) {
+    const wrappers = new Map();
+    globalThis.game = { system: { id: 'gurps', version: modern ? '0.18.28' : '0.18.23' } };
+    globalThis.libWrapper = { register: (_id, path, fn) => wrappers.set(path, fn) };
+    globalThis.GURPS = {
+      applyModifierDesc: () => null,
+      modules: modern ? { OtfModule: { applyModifierDesc: () => null } } : {},
+    };
+    try {
+      const { initialiseRolls } = await import('../scripts/rolls.mjs?modern=' + modern);
+      initialiseRolls();
+      const path = modern ? 'GURPS.modules.OtfModule.applyModifierDesc' : 'GURPS.applyModifierDesc';
+      assert.deepEqual(
+        [...wrappers.keys()].filter((k) => k.endsWith('applyModifierDesc')),
+        [path],
+      );
+      const actor = {};
+      assert.deepEqual(
+        wrappers.get(path)((...args) => args, actor, '*Max:9'),
+        [actor, '*Max:9'],
+      );
+    } finally {
+      delete globalThis.libWrapper;
+      delete globalThis.game;
+      delete globalThis.GURPS;
+    }
+  }
+});
+
 test('PDF references preserve labels, multiword codes, and embedded colons', () => {
   for (const ref of ['B248', 'DF1:29', 'DFC:A-10', 'DFRPG Spells:20', 'DFRPG:X:12'])
     assert.equal(pdfReference(ref), ref);
@@ -57,6 +87,21 @@ test('PDF dispatch sends intact labels to modern and legacy GGA entry points', a
   } finally {
     delete globalThis.GURPS;
   }
+});
+
+test('GCS dagger migration refuses ambiguous modes until explicitly relinked', () => {
+  const one = melee('Swing'),
+    two = melee('Swing†', 'second');
+  const saved = reference(one);
+  assert.equal(resolveReference(saved, [two]), two);
+  assert.equal(resolveReference(saved, [one, two]), null);
+  assert.equal(resolveReference(reference(one, [one, two]), [two, one]), one);
+  assert.equal(resolveReference(reference(one, [one, two]), [two]), null);
+  assert.equal(resolveReference(saved, [two, melee('Swing† [other]')]), null);
+  const notes = melee('Swing† [reach]');
+  assert.equal(resolveReference(reference(melee('Swing [reach]')), [notes]), notes);
+  assert.equal(resolveReference(saved, [notes]), notes);
+  assert.equal(resolveReference(reference(two), [one]), null);
 });
 
 const melee = (mode, key = 'system.melee.0000') => ({
