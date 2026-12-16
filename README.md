@@ -1,6 +1,10 @@
 # GGA Casting Assistant
 
-Version 0.7.1. Cast spells and powers, browse your Grimoire, save reusable RPM builds, allocate resources, and apply healing in GURPS 4e Game Aid.
+## 0.7.2 – GGA 0.18.28 compatibility
+
+GGA 0.18.28 adds † to two-handed melee modes on GCS import. Unique links resolve automatically. If a saved link could describe either usage, edit the setup and reselect the linked attack. The roll adapter also supports the earlier 0.18.x modifier handler.
+
+Version 0.7.2. Cast spells and powers, browse your Grimoire, save reusable RPM builds, allocate resources, and apply healing in GURPS 4e Game Aid.
 
 ## Changes in 0.7.1
 

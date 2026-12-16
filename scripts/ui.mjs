@@ -427,9 +427,13 @@ export class CastingAssistant extends App {
         }
         this.prefs.open.delivery = true;
         this.prefs.open.recovery = true;
-      } else if (path === 'attackKey')
-        this.draft.attack = reference(actorData(this.actor).attacks.find((e) => e.key === value));
-      else if (path === 'abilityKey')
+      } else if (path === 'attackKey') {
+        const { attacks } = actorData(this.actor);
+        this.draft.attack = reference(
+          attacks.find((e) => e.key === value),
+          attacks,
+        );
+      } else if (path === 'abilityKey')
         this.draft.ability = reference(
           actorData(this.actor).abilities.find((e) => e.key === value),
         );

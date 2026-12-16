@@ -48,10 +48,16 @@ export function initialiseRolls() {
       const context = facades.get(options.actor);
       return context ? { ...context.speaker, [identity]: context } : wrapped(options);
     });
-    wrap('GURPS.applyModifierDesc', function (wrapped, actor, description) {
-      const context = facades.get(actor);
-      return wrapped(context?.actor || actor, description);
-    });
+    // Since 0.18.28 the roller calls the module directly, bypassing the global alias.
+    wrap(
+      typeof GURPS.modules?.OtfModule?.applyModifierDesc === 'function'
+        ? 'GURPS.modules.OtfModule.applyModifierDesc'
+        : 'GURPS.applyModifierDesc',
+      function (wrapped, actor, description) {
+        const context = facades.get(actor);
+        return wrapped(context?.actor || actor, description);
+      },
+    );
     wrap('GURPS.setLastTargetedRoll', function (wrapped, data, actorId, tokenId, broadcast) {
       const context = modifierContexts.get(data?.targetmods);
       if (!context) return wrapped(data, actorId, tokenId, broadcast);
