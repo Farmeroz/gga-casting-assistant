@@ -77,7 +77,27 @@ export function resolveReference(ref, entries) {
     (e) =>
       e.kind === ref.kind && e.name === ref.name && (e.object?.mode || '') === (ref.mode || ''),
   );
-  // Imported two-handed usages gained a dagger before any usage notes in 0.18.28.
+  // GCS usage notes moved from "Mode [notes]" to the notes field in 0.18.28.
+  // Match the original usage only. Never resolve a split by list position.
+  if (ref.kind === 'melee' && !matches.length) {
+    const old = /^(.*?) \[.+\]$/s.exec(ref.mode || '');
+    if (old) {
+      const base = old[1];
+      const modes = new Set([base]);
+      if (!base.endsWith('†') && ref.modeVersion !== 2) modes.add(base + '†');
+      const possible = entries.filter(
+        (e) =>
+          e.kind === ref.kind &&
+          e.name === ref.name &&
+          (modes.has(e.object?.mode || '') ||
+            (ref.modeVersion !== 2 &&
+              !base.endsWith('†') &&
+              e.object?.mode === ref.mode.replace(' [', '† ['))),
+      );
+      return possible.length === 1 ? possible[0] : null;
+    }
+  }
+  // Unannotated two-handed usages gained a dagger in 0.18.28.
   // Old positions are unsafe after sorting. A newly selected exact mode is authoritative.
   if (ref.kind === 'melee' && !(ref.mode || '').includes('†') && ref.modeVersion !== 2) {
     const mode = ref.mode || '';

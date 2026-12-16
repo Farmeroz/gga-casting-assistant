@@ -143,3 +143,18 @@ test('exact modes retain priority and recovery does not cross kinds, names, or u
   const ranged = { ...original, kind: 'ranged' };
   assert.equal(resolveReference(reference(ranged), [{ ...annotated, kind: 'ranged' }]), null);
 });
+
+test('removed GCS usage notes, blank usages and split labels resolve safely', () => {
+  for (const base of ['Swing', '']) {
+    const saved = reference(melee(base + ' [reach]'));
+    const one = melee(base),
+      two = melee(base + '†', 'other');
+    for (const item of [one, two]) assert.equal(resolveReference(saved, [item]), item);
+    assert.equal(resolveReference(saved, [one, two]), null);
+    assert.equal(resolveReference(saved, [two, { ...two, key: 'third' }]), null);
+    assert.equal(resolveReference(saved, [{ ...one, kind: 'ranged' }]), null);
+    assert.equal(resolveReference(saved, [{ ...one, name: 'Other' }]), null);
+    assert.equal(resolveReference(saved, [melee(base + ' [different]')]), null);
+    assert.equal(resolveReference(saved, [melee('Thrust')]), null);
+  }
+});
